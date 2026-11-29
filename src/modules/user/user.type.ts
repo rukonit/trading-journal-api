@@ -15,7 +15,6 @@ export const UserType = builder.prismaObject("User", {
     id: t.exposeInt("id"),
     name: t.exposeString("name"),
     email: t.exposeString("email"),
-    password: t.exposeString("password", { nullable: true }),
     accounts: t.exposeStringList("accounts"),
     address: t.relation("address", { nullable: true }),
     trades: t.relation("trades"),

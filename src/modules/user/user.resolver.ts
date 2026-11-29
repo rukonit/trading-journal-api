@@ -19,7 +19,7 @@ builder.mutationField("createUser", (t) =>
     args: {
       name: t.arg.string({ required: true }),
       email: t.arg.string({ required: true }),
-      password: t.arg.string(),
+      password: t.arg.string({ required: true }),
       accounts: t.arg.stringList(),
       address: t.arg({ type: AddressInput }),
     },

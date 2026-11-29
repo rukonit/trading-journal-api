@@ -11,7 +11,7 @@ export const addressSchema = z.object({
 export const createUserSchema = z.object({
   email: z.string().email(),
   name: z.string().min(2, "Name must be at least 2 characters long"),
-  password: z.string().min(6, "Password must be at least 6 characters long").nullish(),
+  password: z.string().min(6, "Password must be at least 6 characters long"),
   accounts: z
     .array(z.string().min(1, "Account name cannot be empty"))
     .nullish(),

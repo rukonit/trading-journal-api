@@ -3,6 +3,7 @@ import prisma from "../../lib/prisma";
 import { CreateUserInput } from "./user.schema";
 import { AppError } from "../../utils/error/AppError";
 import { Prisma, User } from "../../../generated/prisma";
+import { hashPassword } from "./password";
 
 type UserQuery = { select?: Prisma.UserSelect };
 
@@ -10,17 +11,20 @@ export const createUser = (
   data: CreateUserInput,
   query: UserQuery = {}
 ): ResultAsync<User, AppError> => {
-  const { address, accounts, ...userData } = data;
+  const { address, accounts, password, ...userData } = data;
 
   return fromPromise(
-    prisma.user.create({
-      ...query,
-      data: {
-        ...userData,
-        accounts: accounts ?? undefined,
-        address: address ? { create: address } : undefined,
-      },
-    }),
+    hashPassword(password).then((hashedPassword) =>
+      prisma.user.create({
+        ...query,
+        data: {
+          ...userData,
+          password: hashedPassword,
+          accounts: accounts ?? undefined,
+          address: address ? { create: address } : undefined,
+        },
+      })
+    ),
     (_error) => {
       return new AppError("Database error", 500);
     }

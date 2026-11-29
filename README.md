@@ -55,4 +55,6 @@ After applying migrations, populate an empty database with 10 sample users and 1
 npm run db:seed
 ```
 
-The seed runs only when both the `User` and `Trade` tables are empty. If either table already contains rows, it skips without inserting data.
+The seed runs only when both the `User` and `Trade` tables are empty. If either table already contains rows, it skips without inserting data. Each sample user also gets a generated fictional address.
+
+All seeded users use the development-only password `123456`. Passwords are stored as bcrypt hashes. Change or remove these sample accounts before using a non-development database.

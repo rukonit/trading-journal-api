@@ -1,9 +1,11 @@
 import "dotenv/config";
+import { randomInt } from "node:crypto";
 import {
   CommodityType,
   EventType,
   PrismaClient,
 } from "../generated/prisma";
+import { hashPassword } from "../src/modules/user/password";
 
 const prisma = new PrismaClient();
 
@@ -36,6 +38,30 @@ const events = [
   EventType.DIVIDEND,
 ];
 
+const streetNames = ["Oak", "Maple", "Cedar", "Pine", "Willow", "Hill", "Lake"];
+const cities = [
+  "Sampleton",
+  "Fairview",
+  "Riverton",
+  "Greenville",
+  "Oakville",
+  "Lakeside",
+  "Brookfield",
+];
+
+function createRandomAddress() {
+  const streetName = streetNames[randomInt(streetNames.length)];
+  const city = cities[randomInt(cities.length)];
+
+  return {
+    street1: `${randomInt(100, 10000)} ${streetName} Street`,
+    street2: randomInt(2) === 0 ? null : `Apt ${randomInt(1, 100)}`,
+    city,
+    zipCode: String(randomInt(10000, 100000)),
+    country: "United States",
+  };
+}
+
 export async function seedDatabase() {
   return prisma.$transaction(async (transaction) => {
     const [userCount, tradeCount] = await Promise.all([
@@ -47,14 +73,22 @@ export async function seedDatabase() {
       return { seeded: false, userCount, tradeCount };
     }
 
-    await transaction.user.createMany({
-      data: sampleUsers.map((user, index) => ({
-        ...user,
-        accounts: index % 2 === 0
-          ? ["Main Brokerage", "Retirement"]
-          : ["Main Brokerage"],
-      })),
-    });
+    const samplePasswordHash = await hashPassword("123456");
+
+    await Promise.all(
+      sampleUsers.map((user, index) =>
+        transaction.user.create({
+          data: {
+            ...user,
+            password: samplePasswordHash,
+            accounts: index % 2 === 0
+              ? ["Main Brokerage", "Retirement"]
+              : ["Main Brokerage"],
+            address: { create: createRandomAddress() },
+          },
+        })
+      )
+    );
 
     await transaction.trade.createMany({
       data: sampleUsers.flatMap((user, userIndex) =>

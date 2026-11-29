@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { randomUUID } from "node:crypto";
-import { graphql } from "graphql";
+import { graphql, GraphQLObjectType } from "graphql";
 import type { GraphQLSchema } from "graphql";
+import bcrypt from "bcryptjs";
 import type { PrismaClient } from "../generated/prisma";
 
 let prisma: PrismaClient;
@@ -42,13 +43,13 @@ test("a user can have multiple related trades", async () => {
       schema,
       contextValue: {},
       source: `
-        mutation CreateUser($email: String!) {
-          createUser(name: "Trade Test User", email: $email) {
+        mutation CreateUser($email: String!, $password: String!) {
+          createUser(name: "Trade Test User", email: $email, password: $password) {
             email
           }
         }
       `,
-      variableValues: { email },
+      variableValues: { email, password: "test-password-123" },
     });
 
     assert.ifError(createUserResult.errors?.[0]);
@@ -56,6 +57,18 @@ test("a user can have multiple related trades", async () => {
       | { email: string }
       | undefined;
     assert.equal(createdUser?.email, email);
+
+    const storedUser = await prisma.user.findUniqueOrThrow({
+      where: { email },
+    });
+    assert.notEqual(storedUser.password, "test-password-123");
+    assert.equal(
+      await bcrypt.compare("test-password-123", storedUser.password),
+      true
+    );
+    const userType = schema.getType("User");
+    assert.ok(userType instanceof GraphQLObjectType);
+    assert.equal("password" in userType.getFields(), false);
 
     const createTradesResult = await graphql({
       schema,
