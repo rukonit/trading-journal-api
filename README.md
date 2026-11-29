@@ -46,3 +46,13 @@ TEST_DATABASE_URL='postgresql://USER:PASSWORD@localhost:5432/TradingJournal_test
 ```
 
 The tests create uniquely named records and remove them when finished. Do not point `TEST_DATABASE_URL` at a production database.
+
+## Seed sample data
+
+After applying migrations, populate an empty database with 10 sample users and 100 trades:
+
+```bash
+npm run db:seed
+```
+
+The seed runs only when both the `User` and `Trade` tables are empty. If either table already contains rows, it skips without inserting data.

@@ -9,6 +9,7 @@
     "build": "npm run generate && tsc -p tsconfig.build.json",
     "start": "node dist/src/index.js",
     "generate": "prisma generate",
+    "db:seed": "ts-node --transpile-only prisma/seed.ts",
     "migrate:deploy": "prisma migrate deploy",
     "typecheck": "tsc --noEmit --rootDir ."
   },
