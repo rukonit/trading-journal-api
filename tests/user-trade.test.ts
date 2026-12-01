@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { graphql, GraphQLObjectType } from "graphql";
 import type { GraphQLSchema } from "graphql";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import type { PrismaClient } from "../generated/prisma";
 
 let prisma: PrismaClient;
@@ -18,6 +19,7 @@ before(async () => {
   }
 
   process.env.DATABASE_URL = testDatabaseUrl;
+  process.env.JWT_SECRET ??= "integration-test-jwt-secret-at-least-32-bytes";
 
   const [{ default: prismaClient }, { schema: graphqlSchema }] =
     await Promise.all([
@@ -69,6 +71,52 @@ test("a user can have multiple related trades", async () => {
     const userType = schema.getType("User");
     assert.ok(userType instanceof GraphQLObjectType);
     assert.equal("password" in userType.getFields(), false);
+
+    const loginResult = await graphql({
+      schema,
+      contextValue: {},
+      source: `
+        mutation Login($email: String!, $password: String!) {
+          login(email: $email, password: $password) {
+            token
+            userId
+            email
+          }
+        }
+      `,
+      variableValues: { email, password: "test-password-123" },
+    });
+
+    assert.ifError(loginResult.errors?.[0]);
+    const loginPayload = loginResult.data?.login as
+      | { token: string; userId: number; email: string }
+      | undefined;
+    assert.ok(loginPayload?.token);
+    assert.equal(loginPayload?.email, email);
+    const decodedToken = jwt.verify(
+      loginPayload!.token,
+      process.env.JWT_SECRET!
+    ) as jwt.JwtPayload;
+    assert.equal(decodedToken.sub, String(storedUser.id));
+    assert.equal(decodedToken.email, email);
+    assert.equal(decodedToken.iss, "trading-journal-api");
+
+    const invalidLoginResult = await graphql({
+      schema,
+      contextValue: {},
+      source: `
+        mutation Login($email: String!, $password: String!) {
+          login(email: $email, password: $password) {
+            token
+          }
+        }
+      `,
+      variableValues: { email, password: "wrong-password" },
+    });
+    assert.equal(
+      invalidLoginResult.errors?.[0]?.message,
+      "Invalid email or password"
+    );
 
     const createTradesResult = await graphql({
       schema,

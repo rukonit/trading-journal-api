@@ -1,10 +1,11 @@
 import { builder } from "../../graphql/builder";
 import { validateSchema } from "../../utils/validateSchema";
-import { createUserSchema } from "./user.schema";
-import { createUser, getUsers } from "./user.service";
+import { createUserSchema, loginSchema } from "./user.schema";
+import { authenticateUser, createUser, getUsers } from "./user.service";
 import { AppError } from "../../utils/error/AppError";
 import { handlePrismaError } from "../../utils/error/handlePrismaError";
-import { AddressInput } from "./user.type";
+import { AddressInput, LoginPayload } from "./user.type";
+import { createAccessToken } from "./jwt";
 
 builder.queryField("users", (t) =>
   t.prismaField({
@@ -35,5 +36,39 @@ builder.mutationField("createUser", (t) =>
             throw handlePrismaError(error);
           }
         ),
+  })
+);
+
+builder.mutationField("login", (t) =>
+  t.field({
+    type: LoginPayload,
+    args: {
+      email: t.arg.string({ required: true }),
+      password: t.arg.string({ required: true }),
+    },
+    resolve: async (_root, args) => {
+      const parsed = validateSchema(loginSchema, args);
+      if (parsed.isErr()) {
+        throw parsed.error;
+      }
+
+      try {
+        const user = await authenticateUser(parsed.value);
+        if (!user) {
+          throw new AppError("Invalid email or password", 401);
+        }
+
+        return {
+          token: createAccessToken(user),
+          userId: user.id,
+          email: user.email,
+        };
+      } catch (error) {
+        if (error instanceof AppError) {
+          throw error;
+        }
+        throw handlePrismaError(error);
+      }
+    },
   })
 );

@@ -3,9 +3,32 @@ import prisma from "../../lib/prisma";
 import { CreateUserInput } from "./user.schema";
 import { AppError } from "../../utils/error/AppError";
 import { Prisma, User } from "../../../generated/prisma";
-import { hashPassword } from "./password";
+import { hashPassword, verifyPassword } from "./password";
+import { LoginInput } from "./user.schema";
 
 type UserQuery = { select?: Prisma.UserSelect };
+
+export const authenticateUser = async ({ email, password }: LoginInput) => {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      password: true,
+    },
+  });
+
+  if (!user || !(await verifyPassword(password, user.password))) {
+    return null;
+  }
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+  };
+};
 
 export const createUser = (
   data: CreateUserInput,

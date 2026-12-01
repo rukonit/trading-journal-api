@@ -33,6 +33,8 @@ docker run --rm \
 
 When connecting to a database on the host from Docker Desktop, use `host.docker.internal` for `HOST`, not `localhost`.
 
+The API also requires `JWT_SECRET`. Set it in `.env` using a random value of at least 32 bytes; generate one with `openssl rand -base64 32`.
+
 ## Run tests
 
 The integration tests require a separate PostgreSQL test database. Set `TEST_DATABASE_URL` and apply the Prisma migrations to that database before running them:
@@ -58,3 +60,13 @@ npm run db:seed
 The seed runs only when both the `User` and `Trade` tables are empty. If either table already contains rows, it skips without inserting data. Each sample user also gets a generated fictional address.
 
 All seeded users use the development-only password `123456`. Passwords are stored as bcrypt hashes. Change or remove these sample accounts before using a non-development database.
+
+## User login
+
+The `login(email, password)` mutation returns a one-hour JWT. Set a random secret of at least 32 bytes in `.env`:
+
+```env
+JWT_SECRET="replace-with-a-random-secret-of-at-least-32-bytes"
+```
+
+Generate one with `openssl rand -base64 32`. Login returns `token`, `userId`, and `email`. The token includes the user ID in `sub` and is signed with HS256. Token issuance is implemented; protected resolvers still need authentication middleware/context before they enforce authorization.

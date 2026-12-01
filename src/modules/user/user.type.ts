@@ -31,3 +31,13 @@ export const AddressType = builder.prismaObject("Address", {
     country: t.exposeString("country"),
   }),
 });
+
+export const LoginPayload = builder
+  .objectRef<{ token: string; userId: number; email: string }>("LoginPayload")
+  .implement({
+    fields: (t) => ({
+      token: t.exposeString("token"),
+      userId: t.exposeInt("userId"),
+      email: t.exposeString("email"),
+    }),
+  });
