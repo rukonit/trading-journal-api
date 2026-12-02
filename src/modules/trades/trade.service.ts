@@ -8,12 +8,16 @@ type TradeQuery = { select?: Prisma.TradeSelect };
 
 export const createTrade = (
   createTradeArgs: CreateTradeInput,
+  email: string,
   query: TradeQuery = {}
 ): ResultAsync<Trade, AppError> => {
   return fromPromise(
     prisma.trade.create({
       ...query,
-      data: createTradeArgs,
+      data: {
+        ...createTradeArgs,
+        email,
+      },
     }),
     (_error) => {
       return new AppError("Database error", 500);
@@ -27,8 +31,11 @@ export const createTrade = (
   });
 };
 
-export const getTrades = (query: TradeQuery = {}) => {
-  return prisma.trade.findMany({ ...query });
+export const getTrades = (email: string, query: TradeQuery = {}) => {
+  return prisma.trade.findMany({
+    ...query,
+    where: { email },
+  });
 };
 
 export const getTradesByUserAccountIdAndEmail = (
@@ -39,8 +46,8 @@ export const getTradesByUserAccountIdAndEmail = (
   return prisma.trade.findMany({
     ...query,
     where: {
-      account: account,
-      email: email,
+      account,
+      email,
     },
   });
 };

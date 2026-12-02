@@ -9,20 +9,26 @@ import { createTradeSchema } from "./trade.schema";
 import { CommodityTypeEnum, EventTypeEnum } from "./trade.type";
 import { handlePrismaError } from "../../utils/error/handlePrismaError";
 import { AppError } from "../../utils/error/AppError";
+import { requireAuthenticatedUser } from "../../graphql/context";
 
 builder.queryFields((t) => ({
   trades: t.prismaField({
     type: ["Trade"],
-    resolve: (query) => getTrades(query),
+    resolve: (query, _root, _args, context) =>
+      getTrades(requireAuthenticatedUser(context).email, query),
   }),
   getTradesByUserAccountIdAndEmail: t.prismaField({
     type: ["Trade"],
     args: {
       account: t.arg.string({ required: true }),
-      email: t.arg.string({ required: true }),
+      email: t.arg.string(),
     },
-    resolve: (query, _root, args) =>
-      getTradesByUserAccountIdAndEmail(args.account, args.email, query),
+    resolve: (query, _root, args, context) =>
+      getTradesByUserAccountIdAndEmail(
+        args.account,
+        requireAuthenticatedUser(context).email,
+        query
+      ),
   }),
 }));
 
@@ -40,12 +46,14 @@ builder.mutationField("createTrade", (t) =>
       price: t.arg.float({ required: true }),
       commission: t.arg.float({ required: true }),
       fee: t.arg.float({ required: true }),
-      email: t.arg.string({ required: true }),
+      email: t.arg.string(),
       source: t.arg.string({ required: true }),
     },
-    resolve: (query, _root, args) =>
-      validateSchema(createTradeSchema, args)
-        .asyncAndThen((data) => createTrade(data, query))
+    resolve: (query, _root, args, context) => {
+      const user = requireAuthenticatedUser(context);
+
+      return validateSchema(createTradeSchema, args)
+        .asyncAndThen((data) => createTrade(data, user.email, query))
         .match(
           (trade) => trade,
           (error) => {
@@ -54,6 +62,7 @@ builder.mutationField("createTrade", (t) =>
             }
             throw handlePrismaError(error);
           }
-        ),
+        );
+    },
   })
 );

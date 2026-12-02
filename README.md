@@ -69,4 +69,4 @@ The `login(email, password)` mutation returns a one-hour JWT. Set a random secre
 JWT_SECRET="replace-with-a-random-secret-of-at-least-32-bytes"
 ```
 
-Generate one with `openssl rand -base64 32`. Login returns `token`, `userId`, and `email`. The token includes the user ID in `sub` and is signed with HS256. Token issuance is implemented; protected resolvers still need authentication middleware/context before they enforce authorization.
+Generate one with `openssl rand -base64 32`. Login returns `token`, `userId`, and `email`. The token includes the user ID in `sub` and is signed with HS256. Send it on protected GraphQL requests as `Authorization: Bearer <token>`. Trade queries, trade creation, and the `users` query require a valid token; trade ownership is derived from the verified token rather than a client-provided email.

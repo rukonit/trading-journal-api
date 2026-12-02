@@ -4,10 +4,11 @@ import { GraphQLError, Kind } from "graphql";
 import type PrismaTypes from "../../generated/pothos-types";
 import { getDatamodel } from "../../generated/pothos-types";
 import prisma from "../lib/prisma";
+import type { GraphQLContext } from "./context";
 
 export const builder = new SchemaBuilder<{
   PrismaTypes: PrismaTypes;
-  Context: {};
+  Context: GraphQLContext;
   DefaultFieldNullability: false;
   Scalars: {
     DateTime: { Input: Date; Output: Date };

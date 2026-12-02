@@ -60,6 +60,9 @@ export const createUser = (
   });
 };
 
-export const getUsers = (query: UserQuery = {}) => {
-  return prisma.user.findMany({ ...query });
+export const getUsers = (userId: number, query: UserQuery = {}) => {
+  return prisma.user.findMany({
+    ...query,
+    where: { id: userId },
+  });
 };

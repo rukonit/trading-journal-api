@@ -6,11 +6,13 @@ import { AppError } from "../../utils/error/AppError";
 import { handlePrismaError } from "../../utils/error/handlePrismaError";
 import { AddressInput, LoginPayload } from "./user.type";
 import { createAccessToken } from "./jwt";
+import { requireAuthenticatedUser } from "../../graphql/context";
 
 builder.queryField("users", (t) =>
   t.prismaField({
     type: ["User"],
-    resolve: (query) => getUsers(query),
+    resolve: (query, _root, _args, context) =>
+      getUsers(requireAuthenticatedUser(context).id, query),
   })
 );
 

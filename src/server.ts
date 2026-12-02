@@ -4,6 +4,7 @@ import { schema } from "./graphql/schema";
 import { expressMiddleware } from "@as-integrations/express4";
 import { AppError } from "./utils/error/AppError";
 import { GraphQLError } from "graphql/error";
+import { verifyAccessToken } from "./modules/user/jwt";
 
 const app = express();
 
@@ -44,7 +45,19 @@ const server = new ApolloServer({
 export async function startServer() {
   await server.start();
 
-  app.use("/graphql", expressMiddleware(server));
+  app.use(
+    "/graphql",
+    expressMiddleware(server, {
+      context: async ({ req }) => {
+        const authorization = req.headers.authorization;
+        const match = authorization?.match(/^Bearer\s+(\S+)$/i);
+
+        return {
+          user: match ? verifyAccessToken(match[1]) : null,
+        };
+      },
+    })
+  );
 
   app.listen({ port: 4000 }, () =>
     console.log(`Server ready at http://localhost:4000/graphql`)
